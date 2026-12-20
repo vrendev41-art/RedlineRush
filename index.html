@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+content="width=device-width,initial-scale=1,viewport-fit=cover">
+
+<title>REDLINE RUSH 3D</title>
+
+<style>
+* {
+  box-sizing:border-box;
+  -webkit-tap-highlight-color:transparent;
+}
+
+body {
+  margin:0;
+  background:#050811;
+  color:white;
+  font-family:Arial,sans-serif;
+  overflow:hidden;
+  user-select:none;
+}
+
+#game {
+  position:fixed;
+  inset:0;
+  width:100%;
+  height:100%;
+  display:block;
+}
+
+.screen {
+  position:fixed;
+  inset:0;
+  z-index:5;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  background:
+    radial-gradient(ellipse at 80% 20%,
+    #163b60,transparent 60%),
+    linear-gradient(125deg,#050810,#101b30);
+  overflow:auto;
+  padding:18px;
+}
+
+.hidden {
+  display:none!important;
+}
+
+.logo {
+  font-size:clamp(32px,7vw,85px);
+  font-weight:1000;
+  font-style:italic;
+  letter-spacing:-2px;
+  line-height:1;
+  text-shadow:0 0 30px #0088ff66;
+}
+
+.logo span {
+  color:#ff2749;
+  text-shadow:0 0 25px #ff003388;
+}
+
+.subtitle {
+  font-size:11px;
+  letter-spacing:5px;
+  color:#85caff;
+  margin:8px 0 20px;
+}
+
+.grid {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:9px;
+  width:min(560px,95vw);
+}
+
+button,.fileButton {
+  border:1px solid #49627c;
+  background:linear-gradient(120deg,#18263b,#0b1425);
+  color:white;
+  border-radius:9px;
+  padding:14px;
+  font-size:15px;
+  font-weight:bold;
+  cursor:pointer;
+  text-align:center;
+  touch-action:manipulation;
+}
+
+button:active,.fileButton:active {
+  transform:scale(.96);
+  background:#006ec4;
+}
+
+.primary {
+  background:linear-gradient(120deg,#ff2046,#b60026);
+  border-color:#ff4767;
+  box-shadow:0 0 18px #ff002244;
+}
+
+.small {
+  color:#a1b3cb;
+  font-size:12px;
+  margin-top:14px;
+  text-align:center;
+}
+
+.panel {
+  width:min(480px,93vw);
+  background:#0c1424;
+  border:1px solid #344762;
+  border-radius:16px;
+  padding:20px;
+  text-align:center;
+  max-height:95dvh;
+  overflow:auto;
+}
+
+.panel button,.fileButton {
+  display:block;
+  width:100%;
+  margin:7px 0;
+}
+
+h2 {
+  font-style:italic;
+  margin:5px 0 15px;
+}
+
+#trackName {
+  color:#55caff;
+  overflow-wrap:anywhere;
+  margin:15px 0;
+}
+
+.row {
+  display:flex;
+  gap:8px;
+  align-items:center;
+}
+
+input[type=range] {
+  width:100%;
+  accent-color:#ff2244;
+}
+
+select {
+  background:#14243b;
+  color:white;
+  border:1px solid #49627c;
+  padding:10px;
+  border-radius:8px;
+  margin:5px;
+}
+
+#speedBox,#raceBox {
+  position:fixed;
+  top:15px;
+  background:#020714bb;
+  padding:12px 18px;
+  border-radius:12px;
+  font-weight:bold;
+  font-style:italic;
+  z-index:3;
+  pointer-events:none;
+}
+
+#speedBox {
+  left:max(15px,env(safe-area-inset-left));
+  border-left:4px solid #ff2548;
+}
+
+#raceBox {
+  right:max(15px,env(safe-area-inset-right));
+  text-align:right;
+  border-right:4px solid #36cfff;
+}
+
+#speed {
+  font-size:34px;
+}
+
+.bar {
+  width:140px;
+  height:7px;
+  margin-top:7px;
+  background:#354057;
+  border-radius:5px;
+  overflow:hidden;
+}
+
+#nitroBar {
+  height:100%;
+  width:100%;
+  background:#00cfff;
+}
+
+#healthBar {
+  height:100%;
+  width:100%;
+  background:#21f293;
+}
+
+.controls {
+  position:fixed;
+  bottom:max(15px,env(safe-area-inset-bottom));
+  display:flex;
+  gap:10px;
+  z-index:4;
+}
+
+.left {
+  left:max(15px,env(safe-area-inset-left));
+}
+
+.right {
+  right:max(15px,env(safe-area-inset-right));
+}
+
+.controls button {
+  width:clamp(58px,10vw,95px);
+  height:clamp(62px,16vh,100px);
+  padding:4px;
+  border-radius:18px;
+  background:#07101eb0;
+  border:2px solid #ffffff70;
+  font-size:20px;
+  touch-action:none;
+}
+
+.controls button.pressed {
+  background:#0088ffbb;
+  transform:scale(.94);
+}
+
+#gas {
+  background:#00934aaa;
+}
+
+#brake {
+  background:#c0002aaa;
+}
+
+#nitro {
+  background:#0063caaa;
+}
+
+#topButtons {
+  position:fixed;
+  top:12px;
+  left:50%;
+  transform:translateX(-50%);
+  display:flex;
+  gap:6px;
+  z-index:4;
+}
+
+#topButtons button {
+  padding:9px 15px;
+  font-size:17px;
+}
+
+#status {
+  min-height:16px;
+  color:#ffbe65;
+  font-size:13px;
+  text-align:center;
+  margin-top:10px;
+}
+
+#fpsCounter {
+  position:fixed;
+  left:50%;
+  transform:translateX(-50%);
+  bottom:8px;
+  color:#69ff99;
+  font-size:12px;
+  z-index:3;
+}
+
+@media(max-height:430px) {
+  .screen {
+    padding:8px;
+  }
+
+  .logo {
+    font-size:40px;
+  }
+
+  .subtitle {
+    margin:5px 0 10px;
+  }
+
+  .grid button {
+    padding:11px;
+  }
+
+  .small {
+    margin-top:7px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="game"></canvas>
+
+<div id="menu" class="screen">
+
+  <div class="logo">
+    REDLINE <span>RUSH</span>
+  </div>
+
+  <div class="subtitle">3D RACING</div>
+
+  <div class="grid">
+
+    <button class="primary" onclick="startRace()">
+      🏁 БЫСТРАЯ ГОНКА
+    </button>
+
+    <button onclick="soon()">
+      🌐 ОНЛАЙН
+    </button>
+
+    <button onclick="soon()">
+      🏆 КАРЬЕРА
+    </button>
+
+    <button onclick="soon()">
+      🔧 ГАРАЖ
+    </button>
+
+    <button onclick="showScreen('music')">
+      🎵 МОЯ МУЗЫКА
+    </button>
+
+    <button onclick="showScreen('settings')">
+      ⚙ НАСТРОЙКИ
+    </button>
+
+    <button onclick="fullscreen()">
+      ⛶ ВО ВЕСЬ ЭКРАН
+    </button>
+
+    <button onclick="soon()">
+      🚗 АВТОМОБИЛИ
+    </button>
+
+  </div>
+
+  <div id="status"></div>
+
+  <div class="small">
+    REDLINE RUSH 3D • DEVELOPMENT 0.1
+  </div>
+
+</div>
+
+<div id="music" class="screen hidden">
+
+  <div class="panel">
+
+    <h2>🎵 МОЯ МУЗЫКА</h2>
+
+    <label class="fileButton primary">
+      ＋ ДОБАВИТЬ МУЗЫКУ
+
+      <input id="musicFiles"
+      type="file"
+      accept="audio/*"
+      multiple hidden>
+
+    </label>
+
+    <div id="trackName">
+      Выбери песни на телефоне
+    </div>
+
+    <div class="row">
+      <button onclick="changeTrack(-1)">⏮</button>
+      <button id="playButton"
+      onclick="toggleMusic()">▶</button>
+      <button onclick="changeTrack(1)">⏭</button>
+    </div>
+
+    <p>Громкость музыки</p>
+
+    <input type="range" min="0" max="100"
+    value="70"
+    oninput="audio.volume=this.value/100">
+
+    <button onclick="toggleShuffle()"
+    id="shuffleButton">
+      🔀 Перемешивание: ВЫКЛ
+    </button>
+
+    <button class="primary"
+    onclick="showScreen('menu')">
+      ← ГЛАВНОЕ МЕНЮ
+    </button>
+
+  </div>
+
+</div>
+
+<div id="settings" class="screen hidden">
+
+  <div class="panel">
+
+    <h2>⚙ НАСТРОЙКИ</h2>
+
+    <p>Качество графики</p>
+
+    <select id="quality">
+      <option value="low">Низкое</option>
+      <option value="medium">Среднее</option>
+      <option value="high" selected>Высокое</option>
+    </select>
+
+    <p>Ограничение FPS</p>
+
+    <select id="fpsLimit">
+      <option>30</option>
+      <option>60</option>
+      <option>90</option>
+      <option selected>120</option>
+    </select>
+
+    <p>
+      <label>
+        <input id="showFps"
+        type="checkbox" checked>
+        Показывать FPS
+      </label>
+    </p>
+
+    <button class="primary"
+    onclick="saveSettings()">
+      СОХРАНИТЬ
+    </button>
+
+    <button onclick="showScreen('menu')">
+      ← НАЗАД
+    </button>
+
+  </div>
+
+</div>
+
+<div id="hud" class="hidden">
+
+  <div id="speedBox">
+
+    <span id="speed">0</span> КМ/Ч
+
+    <div id="gear">AUTO • 1</div>
+
+    <div class="bar">
+      <div id="nitroBar"></div>
+    </div>
+
+    N₂O
+
+    <div class="bar">
+      <div id="healthBar"></div>
+    </div>
+
+    <span id="healthText">КУЗОВ 100%</span>
+
+  </div>
+
+  <div id="raceBox">
+
+    <div id="lap">КРУГ 1/4</div>
+    <div id="position">МЕСТО 21/21</div>
+    <div id="timer">00:00.00</div>
+
+  </div>
+
+  <div id="topButtons">
+    <button onclick="pauseRace()">Ⅱ</button>
+    <button onclick="toggleMusic()">♫</button>
+    <button onclick="changeTrack(1)">⏭</button>
+  </div>
+
+  <div class="controls left">
+    <button id="left">◀</button>
+    <button id="right">▶</button>
+  </div>
+
+  <div class="controls right">
+    <button id="nitro">N₂O</button>
+    <button id="brake">🛑</button>
+    <button id="gas">ГАЗ</button>
+  </div>
+
+  <div id="fpsCounter">FPS: —</div>
+
+</div>
+
+<audio id="player"></audio>
+
+<script>
+
+const el = id => document.getElementById(id);
+
+const audio = el("player");
+
+audio.volume = 0.7;
+
+let playlist = [];
+let currentTrack = 0;
+let shuffle = false;
+let musicUrl = null;
+
+window.controls = {
+  left:false,
+  right:false,
+  gas:false,
+  brake:false,
+  nitro:false
+};
+
+function showScreen(id) {
+
+  document.querySelectorAll(".screen")
+  .forEach(screen => {
+    screen.classList.add("hidden");
+  });
+
+  if(id) {
+    el(id).classList.remove("hidden");
+  }
+
+  el("status").textContent = "";
+}
+
+function soon() {
+  el("status").textContent =
+  "Этот режим пока в разработке";
+}
+
+async function fullscreen() {
+
+  try {
+    if(!document.fullscreenElement) {
+      await document.documentElement
+      .requestFullscreen();
+    }
+
+    try {
+      await screen.orientation.lock("landscape");
+    } catch(e) {}
+
+  } catch(e) {
+    el("status").textContent =
+    "Поверни телефон горизонтально";
+  }
+}
+
+el("musicFiles").addEventListener("change", e => {
+
+  const files = Array.from(e.target.files);
+
+  if(!files.length) return;
+
+  const wasEmpty = playlist.length === 0;
+
+  playlist.push(...files);
+
+  if(wasEmpty) {
+    playTrack(0);
+  } else {
+    updateTrackName();
+  }
+
+  e.target.value = "";
+});
+
+function updateTrackName() {
+
+  if(!playlist.length) return;
+
+  el("trackName").textContent =
+    (currentTrack + 1) + "/" +
+    playlist.length + " • " +
+    playlist[currentTrack].name;
+}
+
+function playTrack(index) {
+
+  if(!playlist.length) return;
+
+  currentTrack =
+    (index + playlist.length) % playlist.length;
+
+  audio.pause();
+
+  if(musicUrl) {
+    URL.revokeObjectURL(musicUrl);
+  }
+
+  musicUrl =
+    URL.createObjectURL(playlist[currentTrack]);
+
+  audio.src = musicUrl;
+
+  updateTrackName();
+
+  audio.play().catch(() => {
+    el("trackName").textContent =
+    "Нажми ▶ или выбери другой аудиофайл";
+  });
+}
+
+function changeTrack(direction) {
+
+  if(!playlist.length) return;
+
+  playTrack(currentTrack + direction);
+}
+
+function toggleMusic() {
+
+  if(!playlist.length) return;
+
+  if(audio.paused) {
+    audio.play().catch(() => {});
+  } else {
+    audio.pause();
+  }
+}
+
+function toggleShuffle() {
+
+  shuffle = !shuffle;
+
+  el("shuffleButton").textContent =
+  "🔀 Перемешивание: " +
+  (shuffle ? "ВКЛ" : "ВЫКЛ");
+}
+
+audio.addEventListener("play", () => {
+  el("playButton").textContent = "Ⅱ";
+});
+
+audio.addEventListener("pause", () => {
+  el("playButton").textContent = "▶";
+});
+
+audio.addEventListener("ended", () => {
+
+  if(shuffle) {
+    playTrack(
+      Math.floor(Math.random() * playlist.length)
+    );
+  } else {
+    changeTrack(1);
+  }
+});
+
+function saveSettings() {
+
+  const settings = {
+    quality:el("quality").value,
+    fps:Number(el("fpsLimit").value),
+    showFps:el("showFps").checked
+  };
+
+  window.raceSettings = settings;
+
+  try {
+    localStorage.setItem(
+      "redlineSettings",
+      JSON.stringify(settings)
+    );
+  } catch(e) {}
+
+  showScreen("menu");
+}
+
+try {
+
+  const saved = JSON.parse(
+    localStorage.getItem("redlineSettings")
+  );
+
+  if(saved) {
+    el("quality").value = saved.quality;
+    el("fpsLimit").value = saved.fps;
+    el("showFps").checked = saved.showFps;
+  }
+
+} catch(e) {}
+
+saveSettings();
+
+for(const name of Object.keys(window.controls)) {
+
+  const button = el(name);
+
+  button.addEventListener("pointerdown", e => {
+
+    e.preventDefault();
+
+    button.setPointerCapture(e.pointerId);
+
+    window.controls[name] = true;
+
+    button.classList.add("pressed");
+  });
+
+  function release() {
+    window.controls[name] = false;
+    button.classList.remove("pressed");
+  }
+
+  button.addEventListener("pointerup", release);
+  button.addEventListener("pointercancel", release);
+  button.addEventListener("lostpointercapture", release);
+
+  button.addEventListener("contextmenu",
+  e => e.preventDefault());
+}
+
+window.addEventListener("blur", () => {
+
+  for(const key of Object.keys(window.controls)) {
+    window.controls[key] = false;
+    el(key).classList.remove("pressed");
+  }
+});
+
+async function startRace() {
+
+  el("status").textContent =
+  "Загрузка гоночного движка...";
+
+  try {
+
+    const engine = await import("./game.js");
+
+    await engine.start();
+
+    showScreen(null);
+
+    el("hud").classList.remove("hidden");
+
+  } catch(error) {
+
+    el("status").textContent =
+    "Гоночный движок пока не подключён";
+
+    console.error(error);
+  }
+}
+
+function pauseRace() {
+
+  if(window.pauseGame) {
+    window.pauseGame();
+  }
+}
+
+</script>
+
+</body>
+</html>
