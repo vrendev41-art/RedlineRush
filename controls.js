@@ -1,423 +1,386 @@
-// REDLINE RUSH — TOUCH GAMEPAD 0.2
+// REDLINE RUSH — TOUCH CONTROLS 0.3
 
-const controls = window.controls;
+(() => {
 
-const style = document.createElement("style");
+  const controls = window.controls;
 
-style.textContent = `
+  const style = document.createElement("style");
 
-#left, #right {
-  display:none !important;
-}
+  style.textContent = `
 
-.controls.left {
-  display:none !important;
-}
+  #joystick,
+  .controls.left {
+    display:none !important;
+  }
 
-#joystick {
-  position:fixed;
-  left:max(26px,env(safe-area-inset-left));
-  bottom:max(22px,env(safe-area-inset-bottom));
+  #arrowPad {
+    position:fixed;
 
-  width:clamp(112px,32vh,180px);
-  aspect-ratio:1;
+    left:max(22px,env(safe-area-inset-left));
+    bottom:max(24px,env(safe-area-inset-bottom));
 
-  border-radius:50%;
-  border:2px solid rgba(180,220,255,0.55);
+    display:flex;
+    align-items:center;
+    gap:16px;
 
-  background:
-    radial-gradient(circle,
-    rgba(26,48,75,0.38),
-    rgba(3,13,30,0.63));
+    z-index:6;
 
-  box-shadow:
-    inset 0 0 24px #0099ff44,
-    0 0 18px #00000055;
+    pointer-events:none;
+    touch-action:none;
+  }
 
-  z-index:6;
+  .raceArrow {
+    width:clamp(82px,23vh,135px);
+    height:clamp(82px,23vh,135px);
 
-  touch-action:none;
-  user-select:none;
+    border-radius:28px;
 
-  display:flex;
-  align-items:center;
-  justify-content:center;
-}
+    border:2px solid rgba(160,215,255,.85);
 
-#joystick::before {
-  content:"";
-  position:absolute;
-  width:84%;
-  height:2px;
-  background:#ffffff30;
-}
+    background:
+      linear-gradient(
+        145deg,
+        rgba(40,105,180,.65),
+        rgba(5,20,45,.65)
+      );
 
-#joystick::after {
-  content:"";
-  position:absolute;
-  height:84%;
-  width:2px;
-  background:#ffffff30;
-}
+    box-shadow:
+      inset 0 2px 8px rgba(255,255,255,.16),
+      0 4px 15px rgba(0,0,0,.35);
 
-#stick {
-  position:absolute;
+    color:white;
 
-  width:44%;
-  height:44%;
+    font-size:clamp(38px,12vh,72px);
+    font-weight:900;
 
-  border-radius:50%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
 
-  background:
-    radial-gradient(circle at 35% 25%,
-    #85caff,#1678c8 45%,#06305c);
+    padding:0;
+    margin:0;
 
-  border:2px solid #b9eaff;
+    pointer-events:auto;
+    touch-action:none;
 
-  box-shadow:
-    0 4px 15px #0009,
-    0 0 14px #008cff88,
-    inset 0 0 12px #ffffff44;
+    user-select:none;
+    -webkit-user-select:none;
+    -webkit-touch-callout:none;
+    -webkit-tap-highlight-color:transparent;
+  }
 
-  pointer-events:none;
-  z-index:2;
+  .raceArrow.pressed {
+    background:rgba(0,145,255,.85);
 
-  display:flex;
-  align-items:center;
-  justify-content:center;
+    border-color:white;
 
-  font-size:25px;
-  font-weight:bold;
-}
+    box-shadow:
+      0 0 24px rgba(0,170,255,.9),
+      inset 0 0 15px rgba(255,255,255,.3);
 
-#stick.active {
-  box-shadow:
-    0 0 25px #00bbff,
-    inset 0 0 15px #ffffff66;
-}
-
-.joyArrow {
-  position:absolute;
-  color:#ffffff99;
-  font-size:19px;
-  pointer-events:none;
-}
-
-.controls.right {
-  position:fixed;
-
-  right:max(22px,env(safe-area-inset-right));
-  bottom:max(18px,env(safe-area-inset-bottom));
-
-  width:clamp(190px,49vh,280px);
-  height:clamp(160px,42vh,240px);
-
-  display:block;
-  z-index:6;
-
-  pointer-events:none;
-}
-
-.controls.right button {
-  position:absolute;
-  border-radius:50%;
-
-  display:flex;
-  align-items:center;
-  justify-content:center;
-
-  touch-action:none;
-  user-select:none;
-  pointer-events:auto;
-
-  color:white;
-  font-weight:900;
-  font-style:italic;
-
-  border:2px solid #ffffff99;
-
-  transition:
-    transform 0.06s,
-    filter 0.06s;
-
-  text-shadow:0 2px 4px #0009;
-
-  backdrop-filter:blur(3px);
-}
-
-#gas {
-  width:48%;
-  height:auto;
-  aspect-ratio:1;
-
-  right:0;
-  bottom:0;
-
-  font-size:clamp(18px,4.5vh,28px);
-
-  background:
-    radial-gradient(circle at 35% 25%,
-    #3aff8ccc,#009d49cc 55%,#004722dd);
-
-  box-shadow:
-    0 0 16px #00ff6655,
-    inset 0 0 12px #ffffff44;
-}
-
-#brake {
-  width:37%;
-  height:auto;
-  aspect-ratio:1;
-
-  left:3%;
-  bottom:0;
-
-  font-size:clamp(11px,2.8vh,17px);
-
-  background:
-    radial-gradient(circle at 35% 25%,
-    #ff697acc,#d90031cc 55%,#710016dd);
-
-  box-shadow:
-    0 0 15px #ff002255,
-    inset 0 0 12px #ffffff44;
-}
-
-#nitro {
-  width:36%;
-  height:auto;
-  aspect-ratio:1;
-
-  top:0;
-  left:22%;
-
-  font-size:clamp(16px,4vh,23px);
-
-  background:
-    radial-gradient(circle at 35% 25%,
-    #48ddffdd,#006cdddd 55%,#002a80dd);
-
-  box-shadow:
-    0 0 18px #00aaff88,
-    inset 0 0 12px #ffffff55;
-}
-
-.controls.right button.pressed {
-  transform:scale(0.88);
-  filter:brightness(1.55);
-  border-color:white;
-}
-
-#hud {
-  touch-action:none;
-}
-
-body {
-  overscroll-behavior:none;
-}
-
-@media(max-height:350px) {
-  #joystick {
-    width:100px;
-    bottom:12px;
-    left:15px;
+    transform:scale(.95);
   }
 
   .controls.right {
-    width:165px;
-    height:140px;
-    bottom:12px;
-    right:15px;
-  }
-}
 
-`;
+    position:fixed !important;
 
-document.head.appendChild(style);
+    right:max(22px,env(safe-area-inset-right))
+      !important;
 
-const hud = document.getElementById("hud");
+    bottom:max(22px,env(safe-area-inset-bottom))
+      !important;
 
-const joystick = document.createElement("div");
+    width:clamp(200px,51vh,285px) !important;
+    height:clamp(175px,45vh,250px) !important;
 
-joystick.id = "joystick";
+    display:block !important;
 
-joystick.innerHTML = `
-  <div class="joyArrow"
-  style="left:7%">◀</div>
+    pointer-events:none;
+    touch-action:none;
 
-  <div class="joyArrow"
-  style="right:7%">▶</div>
-
-  <div class="joyArrow"
-  style="top:5%">▲</div>
-
-  <div class="joyArrow"
-  style="bottom:5%">▼</div>
-
-  <div id="stick">✥</div>
-`;
-
-hud.appendChild(joystick);
-
-const stick = document.getElementById("stick");
-
-document.getElementById("gas").textContent =
-  "ГАЗ";
-
-document.getElementById("brake").textContent =
-  "ТОРМОЗ";
-
-document.getElementById("nitro").textContent =
-  "N₂O";
-
-let activePointer = null;
-
-let sensitivity = 1.15;
-
-const deadZone = 0.08;
-
-function moveJoystick(event) {
-
-  if(event.pointerId !== activePointer) return;
-
-  event.preventDefault();
-
-  const rect = joystick.getBoundingClientRect();
-
-  const centerX = rect.left + rect.width/2;
-  const centerY = rect.top + rect.height/2;
-
-  const radius = rect.width*0.30;
-
-  let dx = event.clientX-centerX;
-  let dy = event.clientY-centerY;
-
-  const distance = Math.hypot(dx,dy);
-
-  if(distance>radius) {
-    dx = dx/distance*radius;
-    dy = dy/distance*radius;
+    z-index:6;
   }
 
-  stick.style.transform =
-    "translate("+dx+"px,"+dy+"px)";
+  #gas,
+  #brake,
+  #nitro {
 
-  let steering = dx/radius;
+    position:absolute !important;
 
-  if(Math.abs(steering)<deadZone) {
-    steering = 0;
-  } else {
-    steering =
-      Math.sign(steering) *
-      (Math.abs(steering)-deadZone) /
-      (1-deadZone);
+    border-radius:50% !important;
+
+    height:auto !important;
+    aspect-ratio:1;
+
+    margin:0 !important;
+    padding:0 !important;
+
+    box-sizing:border-box;
+
+    display:flex !important;
+    align-items:center;
+    justify-content:center;
+
+    color:white;
+
+    font-weight:900;
+
+    pointer-events:auto;
+    touch-action:none;
+
+    user-select:none;
+    -webkit-user-select:none;
+    -webkit-touch-callout:none;
+    -webkit-tap-highlight-color:transparent;
+
+    box-shadow:
+      inset 0 3px 10px rgba(255,255,255,.2),
+      0 4px 16px rgba(0,0,0,.35);
   }
 
-  steering = Math.max(
-    -1,
-    Math.min(1,steering*sensitivity)
-  );
+  #gas {
 
-  controls.left = Math.max(0,-steering);
-  controls.right = Math.max(0,steering);
-}
+    width:48% !important;
 
-function releaseJoystick(event) {
+    right:0;
+    bottom:0;
 
-  if(
-    event &&
-    event.pointerId !== undefined &&
-    event.pointerId !== activePointer
-  ) return;
+    background:rgba(0,155,65,.65) !important;
 
-  activePointer = null;
+    border:3px solid #65ff9d !important;
 
-  controls.left = 0;
-  controls.right = 0;
+    font-size:clamp(18px,5vh,28px);
+  }
 
-  stick.classList.remove("active");
+  #brake {
 
-  stick.style.transition =
-    "transform 0.13s ease-out";
+    width:37% !important;
 
-  stick.style.transform =
-    "translate(0px,0px)";
-}
+    left:0;
+    bottom:0;
 
-joystick.addEventListener(
-  "pointerdown",event => {
+    background:rgba(205,25,40,.65) !important;
 
-    if(activePointer !== null) return;
+    border:3px solid #ff8080 !important;
 
-    event.preventDefault();
+    font-size:clamp(11px,3vh,17px);
+  }
 
-    activePointer = event.pointerId;
+  #nitro {
 
-    joystick.setPointerCapture(
-      event.pointerId
+    width:35% !important;
+
+    left:21%;
+    top:0;
+
+    background:rgba(0,105,235,.75) !important;
+
+    border:3px solid #73dfff !important;
+
+    font-size:clamp(17px,5vh,28px);
+  }
+
+  #gas.pressed {
+
+    background:#00bd50 !important;
+
+    box-shadow:0 0 25px #00ff77;
+
+    transform:scale(.95);
+  }
+
+  #brake.pressed {
+
+    background:#ef1735 !important;
+
+    box-shadow:0 0 25px #ff3344;
+
+    transform:scale(.95);
+  }
+
+  #nitro.pressed {
+
+    background:#008cff !important;
+
+    box-shadow:0 0 28px #00d5ff;
+
+    transform:scale(.95);
+  }
+
+  body:has(#racePause:not(.hidden)) #arrowPad,
+  body:has(#racePause:not(.hidden)) .controls.right {
+    display:none !important;
+  }
+
+  @media(max-height:350px) {
+
+    #arrowPad {
+      left:14px;
+      bottom:14px;
+      gap:10px;
+    }
+
+    .raceArrow {
+      width:74px;
+      height:74px;
+      font-size:38px;
+    }
+
+    .controls.right {
+      width:185px !important;
+      height:158px !important;
+    }
+  }
+
+  `;
+
+  document.head.appendChild(style);
+
+  const hud = document.getElementById("hud");
+
+  const arrows = document.createElement("div");
+
+  arrows.id = "arrowPad";
+
+  arrows.innerHTML = `
+    <button
+      type="button"
+      class="raceArrow"
+      id="arrowLeft">◀</button>
+
+    <button
+      type="button"
+      class="raceArrow"
+      id="arrowRight">▶</button>
+  `;
+
+  hud.appendChild(arrows);
+
+  const activeButtons = [];
+
+  function bindButton(id, action, label) {
+
+    const oldButton = document.getElementById(id);
+
+    if (!oldButton) return;
+
+    // Убираем предыдущие обработчики касаний
+    const button = oldButton.cloneNode(true);
+
+    oldButton.replaceWith(button);
+
+    if (label) {
+      button.textContent = label;
+    }
+
+    const fingers = new Set();
+
+    function updateState() {
+
+      const pressed = fingers.size > 0;
+
+      controls[action] = pressed;
+
+      button.classList.toggle("pressed", pressed);
+    }
+
+    button.addEventListener("pointerdown", event => {
+
+      event.preventDefault();
+
+      fingers.add(event.pointerId);
+
+      try {
+        button.setPointerCapture(event.pointerId);
+      } catch {}
+
+      updateState();
+
+    }, { passive:false });
+
+    function release(event) {
+
+      fingers.delete(event.pointerId);
+
+      updateState();
+    }
+
+    button.addEventListener("pointerup", release);
+
+    button.addEventListener("pointercancel", release);
+
+    button.addEventListener(
+      "lostpointercapture",
+      release
     );
 
-    stick.style.transition = "none";
+    button.addEventListener("contextmenu", event => {
+      event.preventDefault();
+    });
 
-    stick.classList.add("active");
+    activeButtons.push(() => {
 
-    moveJoystick(event);
+      fingers.clear();
+
+      updateState();
+    });
   }
-);
 
-joystick.addEventListener(
-  "pointermove",moveJoystick
-);
+  bindButton("arrowLeft", "left", "◀");
 
-joystick.addEventListener(
-  "pointerup",releaseJoystick
-);
+  bindButton("arrowRight", "right", "▶");
 
-joystick.addEventListener(
-  "pointercancel",releaseJoystick
-);
+  bindButton("gas", "gas", "ГАЗ");
 
-joystick.addEventListener(
-  "lostpointercapture",releaseJoystick
-);
+  bindButton("brake", "brake", "ТОРМОЗ");
 
-joystick.addEventListener(
-  "contextmenu",event => {
-    event.preventDefault();
+  bindButton("nitro", "nitro", "N₂O");
+
+  function resetControls() {
+
+    activeButtons.forEach(reset => reset());
+
   }
-);
 
-function resetControls() {
+  window.addEventListener("blur", resetControls);
 
-  releaseJoystick();
+  document.addEventListener("visibilitychange", () => {
 
-  for(const key of Object.keys(controls)) {
+    if (document.hidden) {
 
-    controls[key] = false;
-
-    const button = document.getElementById(key);
-
-    if(button) {
-      button.classList.remove("pressed");
-    }
-  }
-}
-
-window.addEventListener(
-  "blur",resetControls
-);
-
-window.addEventListener(
-  "resize",releaseJoystick
-);
-
-document.addEventListener(
-  "visibilitychange",() => {
-
-    if(document.hidden) {
       resetControls();
-    }
-  }
-);
 
-console.log("REDLINE RUSH GAMEPAD 0.2 READY");
+    }
+
+  });
+
+  const pausePanel = () =>
+    document.getElementById("racePause");
+
+  const observer = new MutationObserver(() => {
+
+    const pause = pausePanel();
+
+    if (
+      hud.classList.contains("hidden") ||
+      (pause && !pause.classList.contains("hidden"))
+    ) {
+
+      resetControls();
+
+    }
+
+  });
+
+  observer.observe(document.body, {
+
+    subtree:true,
+    attributes:true,
+    attributeFilter:["class"]
+
+  });
+
+  console.log("REDLINE RUSH CONTROLS 0.3 READY");
+
+})();
